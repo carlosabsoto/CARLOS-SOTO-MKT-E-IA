@@ -2,7 +2,7 @@
  * Ponte de leitura entre MCP e o endpoint agregado existente.
  * A API legada não é modificada. Nenhum conteúdo técnico é inventado aqui.
  */
-const API_URL = "https://novas-ias-ser-magnetico.vercel.app/api/rastreio";
+const API_URL = process.env.SER_MAGNETICO_API_URL || "https://novas-ias-ser-magnetico.vercel.app/api/rastreio";
 
 function numerosValidos(values, minimo, maximo, nome) {
   if (!Array.isArray(values) || values.length > 300) {
