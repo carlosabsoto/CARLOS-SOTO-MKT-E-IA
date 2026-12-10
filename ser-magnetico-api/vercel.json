@@ -3,6 +3,14 @@
     {
       "src": "api/rastreio.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/mcp.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/mcp-demo.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -11,9 +19,23 @@
       "dest": "/api/rastreio.js"
     },
     {
+      "src": "/mcp",
+      "dest": "/api/mcp.js"
+    },
+    {
+      "src": "/api/mcp",
+      "dest": "/api/mcp.js"
+    },
+    {
+      "src": "/mcp-demo",
+      "dest": "/api/mcp-demo.js"
+    },
+    {
       "src": "/",
       "status": 301,
-      "headers": { "Location": "/api/rastreio" }
+      "headers": {
+        "Location": "/api/rastreio"
+      }
     }
   ]
 }
