@@ -1,0 +1,53 @@
+# Ponte OAuth do Ser Bio Humano — estado e instalação
+
+**Status: código de Resource Server em homologação, OAuth NÃO ativado.**
+Não distribua às alunas antes do fim da homologação.
+
+## O que foi implementado
+- `GET /.well-known/oauth-protected-resource/mcp-oauth` e `GET /.well-known/oauth-protected-resource`: descoberta de recurso, somente quando a configuração obrigatória está completa.
+- `POST /mcp-oauth`: MCP oficial com JWT OAuth verificado via JWKS remota (ES256 ou RS256), `iss` exato, `aud` exato, expiração válida e sub autorizado explicitamente.
+- `WWW-Authenticate` com `resource_metadata` quando não autenticado.
+- Resposta 503 quando o provedor ou allowlist não estiverem configurados; resposta 401 para credencial ausente/inválida, 403 para usuário não autorizado.
+- `/mcp` legado permanece autenticado pelo Bearer original. `ser-magnetico-mcp-demo` não é modificado.
+
+## Antes de fazer deploy (na pasta ser-magnetico-mcp-oficial-piloto)
+```powershell
+git pull
+npm install
+npm audit
+npm test
+```
+Esperar todos os testes aprovados e 0 vulnerabilidades; não publicar se falhar. A nova rota responde 503 sem configuração OAuth.
+
+## Provedor OAuth (recomendado: Supabase Auth OAuth 2.1 isolado)
+Documentação:
+- https://supabase.com/docs/guides/auth/oauth-server
+- https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication
+- https://developers.openai.com/plugins/build/auth
+
+1. Usar um projeto Supabase dedicado ao Ser Magnético, sem reaproveitar instâncias de clientes, SynergIA Fabril ou Agro.
+2. Habilitar **OAuth 2.1 Server** em Authentication > OAuth Server.
+3. Implementar interface web própria de login/consentimento (Authorization Path). Não basta habilitar a opção: Supabase exige UI que faça `getAuthorizationDetails`, `approveAuthorization` ou `denyAuthorization`.
+4. Habilitar **Dynamic Client Registration** ou registrar um client OAuth de teste com redirect URI exata fornecida pelo ChatGPT.
+5. Configurar JWTs assinados assimetricamente + JWKS e ajustar a audiência para o identificador exato `https://ser-magnetico-mcp-oficial-piloto.vercel.app/mcp-oauth`. O Supabase usa por padrão JWT com `aud=authenticated`; sem customização da audiência no Access Token Hook a nossa ponte rejeitará o token de propósito. Verificar que o `resource` passado na autorização foi efetivamente vinculado à emissão do token.
+6. Confirmar descoberta do servidor de autorização: `https://<project-ref>.supabase.co/.well-known/oauth-authorization-server/auth/v1`. A resposta deve anunciar S256, endpoint token, endpoint authorization, e modo DCR ou client predefinido; conferir issuer exato.
+7. Criar usuários somente de teste e uma **allowlist por ID do usuário**. O e-mail da aluna não deve ser usado como Client ID OAuth.
+
+## Variáveis para cadastrar somente no projeto ser-magnetico-mcp-oficial-piloto (Vercel)
+- `SER_MAGNETICO_OAUTH_ISSUER` — valor exato do campo `issuer` anunciado pelo servidor OAuth (ex. `https://<project-ref>.supabase.co/auth/v1`, confirmado via discovery).
+- `SER_MAGNETICO_OAUTH_JWKS_URL` — URL HTTPS do JWKS oficial desse provedor (confirmada via discovery).
+- `SER_MAGNETICO_OAUTH_ALLOWED_SUBS` — IDs `sub` dos usuários de teste autorizados, separados por vírgula. Não inserir e-mails ou tokens. Para produto, substitua por autorização baseada em banco/perfis ativos e habilitação por curso.
+- As variáveis pré-existentes `SER_MAGNETICO_API_URL` e `SER_MAGNETICO_MCP_TOKEN` permanecem sem alteração.
+
+**Nota:** O código só verifica o token JWT emitido pelo provedor. Ele não implementa um Authorization Server, tela de login, emissão de JWT, DCR ou concessão de consentimento. Esses componentes pertencem ao provedor e interface web a configurar.
+
+## Testes antes do ChatGPT
+1. `GET /.well-known/oauth-protected-resource/mcp-oauth` sem variáveis configuradas → HTTP 503.
+2. Com as variáveis configuradas → HTTP 200 e `authorization_servers` apontando para o issuer real.
+3. `POST /mcp-oauth` sem Bearer → HTTP 401 com header `WWW-Authenticate`.
+4. JWT válido com usuário fora da allowlist → HTTP 403.
+5. JWT válido, usuário autorizado e audiência exata → MCP initialize, tools/list, tools/call.
+6. Rastreamento oficial de teste: emocionais [14,15,16,28], sistema [3], pares de sistema [{sistema:3,par:2},{sistema:3,par:4}].
+7. Somente depois adicionar novo Plugin ChatGPT em modo OAuth e escolher DCR ou client predefinido conforme discovery.
+
+Não publicar em diretório público o manual Bio Humano ou dados de pacientes. Conteúdo técnico de biomagnetismo deve ser identificado como pertencente ao material do curso, não como diagnóstico médico.
