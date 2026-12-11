@@ -4,9 +4,25 @@
     {
       "src": "api/mcp.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/mcp-oauth.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/oauth-resource.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
+    {
+      "src": "/mcp-oauth",
+      "dest": "/api/mcp-oauth.js"
+    },
+    {
+      "src": "/\\.well-known/oauth-protected-resource(?:/mcp-oauth)?",
+      "dest": "/api/oauth-resource.js"
+    },
     {
       "src": "/mcp",
       "dest": "/api/mcp.js"
