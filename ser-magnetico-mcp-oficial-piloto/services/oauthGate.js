@@ -31,9 +31,10 @@ export function configuracaoOAuth(env = process.env) {
   if (!allowed.size) throw new Error("OAuth não configurado: sem usuários autorizados.");
   const allowedClients = new Set(env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS.split(",").map(x=>x.trim()).filter(Boolean));
   if (!allowedClients.size) throw new Error("OAuth não configurado: sem clientes OAuth autorizados.");
-  // Supabase OAuth emite `aud=authenticated` por padrão; restringimos TAMBÉM por client_id.
-  // Não aceita tokens de login comuns (sem client_id) nem clients externos não homologados.
-  return { ...base, allowed, allowedClients, audience: "authenticated" };
+  // OAuth MCP exige token vinculado ao recurso. Supabase precisa de Access Token Hook
+  // para emitir aud=MCP_RESOURCE para o client_id aprovado; aud=authenticated é recusado.
+  // Tokens de login comuns e clientes externos são recusados.
+  return { ...base, allowed, allowedClients, audience: MCP_RESOURCE };
 }
 
 export function metadataRecurso(config) {
@@ -79,7 +80,7 @@ export async function validarOAuth(headers, config, verify = async (token, cfg) 
     e.status = 403;
     throw e;
   }
-  // JWT validation enforces aud=authenticated, issuer, algorithm and expiry.
+  // JWT validation enforces the exact MCP resource audience, issuer, algorithm and expiry.
   // The additional allowlists bind the OAuth token to an approved user AND client.
   return { sub: claims.sub };
 }
