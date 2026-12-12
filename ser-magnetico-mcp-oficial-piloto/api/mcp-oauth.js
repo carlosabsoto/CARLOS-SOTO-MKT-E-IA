@@ -4,9 +4,9 @@
  *
  * REQUISITOS PARA ATIVAR:
  * - OAuth 2.1 Authorization Server com PKCE S256 e DCR ou CIMD
- * - JWT assinado, aud = URL canônica /mcp-oauth
+ * - JWT assinado pelo Supabase, aud=authenticated, client_id permitido
  * - SER_MAGNETICO_OAUTH_ISSUER, SER_MAGNETICO_OAUTH_JWKS_URL e
- *   SER_MAGNETICO_OAUTH_ALLOWED_SUBS no ambiente Vercel.
+ *   SER_MAGNETICO_OAUTH_ALLOWED_SUBS e SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS no ambiente Vercel.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
