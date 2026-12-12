@@ -13,9 +13,14 @@ function urlSegura(value, name) {
   return uri.toString().replace(/\/$/, "");
 }
 
-export function configuracaoOAuth(env = process.env) {
+export function configuracaoDescobertaOAuth(env = process.env) {
   const issuer = urlSegura(env.SER_MAGNETICO_OAUTH_ISSUER, "SER_MAGNETICO_OAUTH_ISSUER");
   const jwksUri = urlSegura(env.SER_MAGNETICO_OAUTH_JWKS_URL, "SER_MAGNETICO_OAUTH_JWKS_URL");
+  return { issuer, jwksUri, resource: MCP_RESOURCE, metadataUrl: METADATA_URL };
+}
+
+export function configuracaoOAuth(env = process.env) {
+  const base = configuracaoDescobertaOAuth(env);
   if (!env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS?.trim()) {
     throw new Error("OAuth não configurado: lista de clientes OAuth autorizados ausente.");
   }
@@ -28,7 +33,7 @@ export function configuracaoOAuth(env = process.env) {
   if (!allowedClients.size) throw new Error("OAuth não configurado: sem clientes OAuth autorizados.");
   // Supabase OAuth emite `aud=authenticated` por padrão; restringimos TAMBÉM por client_id.
   // Não aceita tokens de login comuns (sem client_id) nem clients externos não homologados.
-  return { issuer, jwksUri, resource: MCP_RESOURCE, metadataUrl: METADATA_URL, allowed, allowedClients, audience: "authenticated" };
+  return { ...base, allowed, allowedClients, audience: "authenticated" };
 }
 
 export function metadataRecurso(config) {
