@@ -16,12 +16,19 @@ function urlSegura(value, name) {
 export function configuracaoOAuth(env = process.env) {
   const issuer = urlSegura(env.SER_MAGNETICO_OAUTH_ISSUER, "SER_MAGNETICO_OAUTH_ISSUER");
   const jwksUri = urlSegura(env.SER_MAGNETICO_OAUTH_JWKS_URL, "SER_MAGNETICO_OAUTH_JWKS_URL");
+  if (!env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS?.trim()) {
+    throw new Error("OAuth não configurado: lista de clientes OAuth autorizados ausente.");
+  }
   if (!env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS?.trim()) {
     throw new Error("OAuth não configurado: lista de usuários autorizados ausente.");
   }
   const allowed = new Set(env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS.split(",").map(x=>x.trim()).filter(Boolean));
   if (!allowed.size) throw new Error("OAuth não configurado: sem usuários autorizados.");
-  return { issuer, jwksUri, resource: MCP_RESOURCE, metadataUrl: METADATA_URL, allowed };
+  const allowedClients = new Set(env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS.split(",").map(x=>x.trim()).filter(Boolean));
+  if (!allowedClients.size) throw new Error("OAuth não configurado: sem clientes OAuth autorizados.");
+  // Supabase OAuth emite `aud=authenticated` por padrão; restringimos TAMBÉM por client_id.
+  // Não aceita tokens de login comuns (sem client_id) nem clients externos não homologados.
+  return { issuer, jwksUri, resource: MCP_RESOURCE, metadataUrl: METADATA_URL, allowed, allowedClients, audience: "authenticated" };
 }
 
 export function metadataRecurso(config) {
@@ -47,7 +54,7 @@ export async function validarOAuth(headers, config, verify = async (token, cfg) 
   }
   const { payload } = await jwtVerify(token, jwks, {
     issuer: cfg.issuer,
-    audience: cfg.resource,
+    audience: cfg.audience,
     algorithms: ["RS256", "ES256"],
     clockTolerance: 5
   });
@@ -60,12 +67,15 @@ export async function validarOAuth(headers, config, verify = async (token, cfg) 
   try { claims = await verify(match[1], config); }
   catch { throw invalidToken(); }
   if (!claims || typeof claims !== "object" ||
-      typeof claims.sub !== "string" || !config.allowed.has(claims.sub)) {
+      typeof claims.sub !== "string" || !config.allowed.has(claims.sub) ||
+      claims.role !== "authenticated" ||
+      typeof claims.client_id !== "string" || !config.allowedClients.has(claims.client_id)) {
     const e = new Error("Usuário não autorizado para o Bio Humano.");
     e.status = 403;
     throw e;
   }
-  // JWT validation includes exact audience, issuer and expiry (see jwtVerify).
+  // JWT validation enforces aud=authenticated, issuer, algorithm and expiry.
+  // The additional allowlists bind the OAuth token to an approved user AND client.
   return { sub: claims.sub };
 }
 
