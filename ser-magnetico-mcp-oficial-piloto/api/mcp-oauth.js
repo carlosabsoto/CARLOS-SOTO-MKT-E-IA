@@ -38,7 +38,7 @@ function criarServidor() {
         content: [{
           type:"text",
           text:data.success
-            ? "RESULTADO OFICIAL DO CURSO BIO HUMANO — TRANSCRIÇÃO INTEGRAL DOS BLOCOS RETORNADOS. Ao apresentar ao usuário, inclua cada bloco abaixo por inteiro, sem resumir nem omitir as descrições. As alegações são do material do curso, não diagnósticos médicos.\\n\\n" + data.resultado.join("\\n\\n---\\n\\n")
+            ? "RESULTADO OFICIAL DO CURSO BIO HUMANO — TRANSCRIÇÃO INTEGRAL DOS BLOCOS RETORNADOS. Ao apresentar ao usuário, inclua cada bloco abaixo por inteiro, sem resumir nem omitir as descrições. As alegações são do material do curso, não diagnósticos médicos.\n\n" + data.resultado.join("\n\n---\n\n")
             : JSON.stringify(data)
         }],
         structuredContent:data,
