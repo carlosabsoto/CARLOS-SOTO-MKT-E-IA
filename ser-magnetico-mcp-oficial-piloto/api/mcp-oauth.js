@@ -19,7 +19,7 @@ function criarServidor() {
   const lista = (max)=>z.array(z.number().int().min(1).max(max)).max(300).default([]);
   server.registerTool("executarRastreioBioHumano", {
     title: "Rastreio oficial Bio Humano",
-    description: "Retorna textos do curso Bio Humano exclusivamente pela API oficial. Não constitui diagnóstico médico.",
+    description: "Consulta a API oficial do curso Bio Humano. IMPORTANTE NA DEVOLUTIVA: apresente INTEGRALMENTE cada bloco de resultado recebido, incluindo título, par biomagnético, descrição, informações adicionais e texto completo de cada sistema/par solicitado; não resuma, não omita, não substitua por apenas nomes e não invente conteúdo. Mantenha a ordem e os textos literais, identificando-os como descrições do material do curso, não como diagnóstico, evidência médica ou indicação terapêutica.",
     inputSchema: {
       paresEmocionais: lista(95),
       reservatorios: lista(37),
@@ -34,7 +34,16 @@ function criarServidor() {
   }, async (args)=>{
     try {
       const data=await executarRastreioBioHumano(args);
-      return { content:[{type:"text",text:JSON.stringify(data)}],isError:!data.success };
+      return {
+        content: [{
+          type:"text",
+          text:data.success
+            ? "RESULTADO OFICIAL DO CURSO BIO HUMANO — TRANSCRIÇÃO INTEGRAL DOS BLOCOS RETORNADOS. Ao apresentar ao usuário, inclua cada bloco abaixo por inteiro, sem resumir nem omitir as descrições. As alegações são do material do curso, não diagnósticos médicos.\\n\\n" + data.resultado.join("\\n\\n---\\n\\n")
+            : JSON.stringify(data)
+        }],
+        structuredContent:data,
+        isError:!data.success
+      };
     } catch {
       return { content:[{type:"text",text:JSON.stringify({
         success:false,curso:"bio-humano",resultado:[],erro:"Falha ao consultar a API oficial.",retry:false
