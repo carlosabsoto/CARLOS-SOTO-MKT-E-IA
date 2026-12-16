@@ -24,17 +24,18 @@ export function configuracaoOAuth(env = process.env) {
   if (!env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS?.trim()) {
     throw new Error("OAuth não configurado: lista de clientes OAuth autorizados ausente.");
   }
-  if (!env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS?.trim()) {
+  const mode = env.SER_MAGNETICO_ACCESS_MODE === "database" ? "database" : "static";
+  if (mode === "static" && !env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS?.trim()) {
     throw new Error("OAuth não configurado: lista de usuários autorizados ausente.");
   }
-  const allowed = new Set(env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS.split(",").map(x=>x.trim()).filter(Boolean));
-  if (!allowed.size) throw new Error("OAuth não configurado: sem usuários autorizados.");
+  const allowed = new Set((env.SER_MAGNETICO_OAUTH_ALLOWED_SUBS || "").split(",").map(x=>x.trim()).filter(Boolean));
+  if (mode === "static" && !allowed.size) throw new Error("OAuth não configurado: sem usuários autorizados.");
   const allowedClients = new Set(env.SER_MAGNETICO_OAUTH_ALLOWED_CLIENT_IDS.split(",").map(x=>x.trim()).filter(Boolean));
   if (!allowedClients.size) throw new Error("OAuth não configurado: sem clientes OAuth autorizados.");
   // OAuth MCP exige token vinculado ao recurso. Supabase precisa de Access Token Hook
   // para emitir aud=MCP_RESOURCE para o client_id aprovado; aud=authenticated é recusado.
   // Tokens de login comuns e clientes externos são recusados.
-  return { ...base, allowed, allowedClients, audience: MCP_RESOURCE };
+  return { ...base, mode, allowed, allowedClients, audience: MCP_RESOURCE };
 }
 
 export function metadataRecurso(config) {
@@ -73,7 +74,7 @@ export async function validarOAuth(headers, config, verify = async (token, cfg) 
   try { claims = await verify(match[1], config); }
   catch { throw invalidToken(); }
   if (!claims || typeof claims !== "object" ||
-      typeof claims.sub !== "string" || !config.allowed.has(claims.sub) ||
+      typeof claims.sub !== "string" || (config.mode !== "database" && !config.allowed.has(claims.sub)) ||
       claims.role !== "authenticated" ||
       typeof claims.client_id !== "string" || !config.allowedClients.has(claims.client_id)) {
     const e = new Error("Usuário não autorizado para o Bio Humano.");
