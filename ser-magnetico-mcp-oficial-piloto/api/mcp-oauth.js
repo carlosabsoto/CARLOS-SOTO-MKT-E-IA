@@ -13,6 +13,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { z } from "zod";
 import { executarRastreioBioHumano } from "../services/mcpBioHumano.js";
 import { configuracaoDescobertaOAuth, configuracaoOAuth, validarOAuth, oauthChallenge } from "../services/oauthGate.js";
+import { consultarDireitoBioHumano } from "../services/entitlementBioHumano.js";
 
 function criarServidor() {
   const server = new McpServer({ name: "ser-bio-humano-oficial-oauth", version: "0.2.0" });
@@ -71,11 +72,21 @@ export default async function handler(req,res){
   try { cfg = configuracaoOAuth(); } catch {
     return res.status(503).json({error:"OAuth ainda não configurado."});
   }
-  try { await validarOAuth(req.headers, cfg); }
+  try {
+    await validarOAuth(req.headers, cfg);
+    if (cfg.mode === "database") {
+      const token = (req.headers?.authorization ?? "").replace(/^Bearer\s+/i, "");
+      const autorizado = await consultarDireitoBioHumano(token);
+      if (!autorizado) return res.status(403).json({error:"Matrícula sem acesso ativo ao Bio Humano."});
+    }
+  }
   catch(e) {
     if (e.status === 401) {
       res.setHeader("WWW-Authenticate", challenge);
       return res.status(401).json({error:"Autenticação OAuth necessária."});
+    }
+    if (cfg.mode === "database" && (!e.status || e.status === 503)) {
+      return res.status(503).json({error:"Não foi possível verificar a matrícula."});
     }
     return res.status(403).json({error:"Acesso não autorizado."});
   }
