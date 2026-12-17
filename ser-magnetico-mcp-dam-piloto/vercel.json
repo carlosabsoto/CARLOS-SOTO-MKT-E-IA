@@ -8,9 +8,17 @@
     {
       "src": "api/oauth-resource.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/openai-apps-challenge.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
+    {
+      "src": "/\\.well-known/openai-apps-challenge",
+      "dest": "/api/openai-apps-challenge.js"
+    },
     {
       "src": "/mcp-oauth",
       "dest": "/api/mcp-oauth.js"
