@@ -7,13 +7,13 @@ import {checkDAMAccess} from "../services/accessDAM.js";
 
 export function createDAMServer(){
   const server=new McpServer({name:"ser-magnetico-dam-oauth",version:"0.1.0"});
-  const list=(max)=>z.array(z.number().int().min(1).max(max)).max(100).default([]);
+  const list=(max,min=1)=>z.array(z.number().int().min(min).max(max)).max(100).default([]);
   server.registerTool("executarRastreioDAM",{
     title:"Consultar rastreio DAM do curso Ser Magnético",
     description:"Consulta exclusivamente os textos do curso DAM por Carta da Consciência/Campo, Áreas Sistêmicas, Áreas de Atuação, Desativações e Ativações. O resultado deve apresentar INTEGRALMENTE cada bloco retornado pela fonte oficial, sem resumir, alterar, completar ou inventar interpretações. A ordem é Cartas, Áreas Sistêmicas, Áreas de Atuação, Desativações, Ativações. São reflexões do material do curso e não diagnóstico, tratamento ou orientação clínica.",
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
     inputSchema:{
-      cartas:list(33),
+      cartas:list(33,0),
       areasSistemicas:list(4),
       areasDeAtuacao:list(13),
       desativacoes:list(63),
