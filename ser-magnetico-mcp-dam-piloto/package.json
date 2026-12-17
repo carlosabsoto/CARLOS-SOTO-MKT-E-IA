@@ -1,0 +1,17 @@
+{
+  "name": "ser-magnetico-mcp-dam-piloto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.6.7",
+    "jose": "^6.1.0"
+  }
+}
