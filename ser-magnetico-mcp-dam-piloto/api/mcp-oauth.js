@@ -20,7 +20,7 @@ export function criarServidorDam() {
     try {
       const data = await consultarRastreioDam(args);
       return {
-        content: [{ type:"text", text:"DAM — CONTEÚDO ORIGINAL DO CURSO. Apresente todos os blocos e perguntas, sem resumir. Material educacional, não diagnóstico médico.\n\n"+JSON.stringify(data.resultado ?? data,null,2) }],
+        content: [{ type:"text", text:"DAM — CONTEÚDO ORIGINAL DO CURSO. Apresente todos os blocos e perguntas, sem resumir. Material educacional, não diagnóstico médico.\n\n"+formatarBlocosDam(data.resultado) }],
         structuredContent: data
       };
     } catch {
