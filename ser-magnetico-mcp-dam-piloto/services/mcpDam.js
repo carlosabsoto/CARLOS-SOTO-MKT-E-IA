@@ -53,10 +53,20 @@ export async function consultarRastreioDam(entrada, {
   });
   if (!resposta.ok) throw new Error(`Consulta DAM indisponível (HTTP ${resposta.status}).`);
   const corpo = await resposta.json();
-  // Não deduzir contrato de texto e não inventar descrições; preservar o bruto.
+  // Contrato real confirmado: resultado é um array ordenado de strings.
+  // Um item de conteúdo pode vir repartido em blocos de 4000 caracteres.
   if (!corpo || typeof corpo !== "object" || corpo.success !== true ||
-      !["dam", "DAM"].includes(corpo.curso)) {
+      !["dam", "DAM"].includes(corpo.curso) || !Array.isArray(corpo.resultado) ||
+      !corpo.resultado.every(parte => typeof parte === "string")) {
     throw new Error("O agregador DAM não confirmou um resultado oficial válido.");
   }
   return corpo;
+}
+
+/** Reconstitui fielmente segmentos consecutivos sem inserir texto entre cortes. */
+export function formatarBlocosDam(resultado) {
+  if (!Array.isArray(resultado) || !resultado.every(x => typeof x === "string")) {
+    throw new Error("Segmentos DAM inválidos.");
+  }
+  return resultado.join("");
 }
