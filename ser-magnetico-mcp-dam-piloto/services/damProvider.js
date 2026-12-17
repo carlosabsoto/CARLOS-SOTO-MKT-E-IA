@@ -23,7 +23,14 @@ function listaNumerica(v, nome, max, min=1) {
 export function prepararRastreioDAM(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Rastreio DAM inválido.");
   const names = Object.keys(LIMITES);
-  if (Object.keys(input).some(k=>!names.includes(k))) throw new Error("Campo do rastreio não permitido.");
+  if (Object.keys(input).some(k=>!names.includes(k) && k !== "texto")) throw new Error("Campo do rastreio não permitido.");
+  if (input.texto !== undefined) {
+    if (typeof input.texto !== "string" || input.texto.trim().length < 5 || input.texto.length > 4000)
+      throw new Error("Texto DAM inválido.");
+    if (names.some(name=>Array.isArray(input[name]) && input[name].length))
+      throw new Error("Informe texto livre OU listas estruturadas, não ambos.");
+    return {curso:"dam",texto:input.texto.trim()};
+  }
   const dados = {};
   for (const [name,max] of Object.entries(LIMITES)) dados[name] = listaNumerica(input[name] ?? [], name, max, name === "cartas" ? 0 : 1);
   if (!names.some(name=>dados[name].length)) throw new Error("Informe ao menos um número do rastreio.");
