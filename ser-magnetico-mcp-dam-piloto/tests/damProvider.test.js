@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import {prepararRastreioDAM,executarRastreioDAM} from "../services/damProvider.js";
 
 test("organiza listas numéricas, remove duplicações, preserva categorias",()=>{
-  const o=prepararRastreioDAM({cartas:[15,13,15],areasSistemicas:[2],
+  const o=prepararRastreioDAM({cartas:[15,0,13,15],areasSistemicas:[2],
     areasDeAtuacao:[8,1],desativacoes:[22,26,42,53,60],
     ativacoes:[1,11,15]});
   assert.equal(o.curso,"dam");
-  assert.deepEqual(o.dados.cartas,[13,15]);
+  assert.deepEqual(o.dados.cartas,[0,13,15]);
   assert.deepEqual(o.dados.areasDeAtuacao,[1,8]);
   assert.deepEqual(o.dados.desativacoes,[22,26,42,53,60]);
 });
