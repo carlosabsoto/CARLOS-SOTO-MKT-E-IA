@@ -21,6 +21,11 @@ function criarServidor() {
   server.registerTool("executarRastreioBioHumano", {
     title: "Rastreio oficial Bio Humano",
     description: "Consulta a API oficial do curso Bio Humano. IMPORTANTE NA DEVOLUTIVA: apresente INTEGRALMENTE cada bloco de resultado recebido, incluindo título, par biomagnético, descrição, informações adicionais e texto completo de cada sistema/par solicitado; não resuma, não omita, não substitua por apenas nomes e não invente conteúdo. Mantenha a ordem e os textos literais, identificando-os como descrições do material do curso, não como diagnóstico, evidência médica ou indicação terapêutica.",
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false
+    },
     inputSchema: {
       paresEmocionais: lista(95),
       reservatorios: lista(37),
