@@ -13,6 +13,7 @@ export function createDAMServer(){
     description:"Consulta exclusivamente os textos do curso DAM por Carta da Consciência/Campo, Áreas Sistêmicas, Áreas de Atuação, Desativações e Ativações. O resultado deve apresentar INTEGRALMENTE cada bloco retornado pela fonte oficial, sem resumir, alterar, completar ou inventar interpretações. A ordem é Cartas, Áreas Sistêmicas, Áreas de Atuação, Desativações, Ativações. São reflexões do material do curso e não diagnóstico, tratamento ou orientação clínica.",
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
     inputSchema:{
+      texto:z.string().max(4000).optional().describe("Rastreio DAM em texto livre; o backend oficial interpreta os campos."),
       cartas:list(33,0),
       areasSistemicas:list(4),
       areasDeAtuacao:list(13),
