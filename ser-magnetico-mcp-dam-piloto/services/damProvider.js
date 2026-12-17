@@ -11,11 +11,11 @@ const LIMITES = Object.freeze({
   ativacoes: 32
 });
 
-function listaNumerica(v, nome, max) {
+function listaNumerica(v, nome, max, min=1) {
   if (!Array.isArray(v) || v.length > 100) throw new Error(`${nome}: lista inválida.`);
   for (const n of v) {
-    if (!Number.isInteger(n) || n < 1 || n > max)
-      throw new Error(`${nome}: número fora do intervalo permitido (1 a ${max}).`);
+    if (!Number.isInteger(n) || n < min || n > max)
+      throw new Error(`${nome}: número fora do intervalo permitido (${min} a ${max}).`);
   }
   return [...new Set(v)].sort((a,b)=>a-b);
 }
@@ -25,7 +25,7 @@ export function prepararRastreioDAM(input) {
   const names = Object.keys(LIMITES);
   if (Object.keys(input).some(k=>!names.includes(k))) throw new Error("Campo do rastreio não permitido.");
   const dados = {};
-  for (const [name,max] of Object.entries(LIMITES)) dados[name] = listaNumerica(input[name] ?? [], name, max);
+  for (const [name,max] of Object.entries(LIMITES)) dados[name] = listaNumerica(input[name] ?? [], name, max, name === "cartas" ? 0 : 1);
   if (!names.some(name=>dados[name].length)) throw new Error("Informe ao menos um número do rastreio.");
   return {curso:"dam", dados};
 }
