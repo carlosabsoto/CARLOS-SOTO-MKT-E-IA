@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {prepararRastreioDAM,executarRastreioDAM} from "../services/damProvider.js";
+
+test("organiza listas numéricas, remove duplicações, preserva categorias",()=>{
+  const o=prepararRastreioDAM({cartas:[15,13,15],areasSistemicas:[2],
+    areasDeAtuacao:[8,1],desativacoes:[22,26,42,53,60],
+    ativacoes:[1,11,15]});
+  assert.equal(o.curso,"dam");
+  assert.deepEqual(o.dados.cartas,[13,15]);
+  assert.deepEqual(o.dados.areasDeAtuacao,[1,8]);
+  assert.deepEqual(o.dados.desativacoes,[22,26,42,53,60]);
+});
+test("sem dados e fora dos intervalos são rejeitados antes da API",async()=>{
+  assert.throws(()=>prepararRastreioDAM({}),/ao menos um/);
+  assert.throws(()=>prepararRastreioDAM({cartas:[999]}),/fora do intervalo/);
+  assert.throws(()=>prepararRastreioDAM({desativacoes:[-1]}),/fora do intervalo/);
+  assert.throws(()=>prepararRastreioDAM({cartas:[1],extra:[3]}),/não permitido/);
+});
+test("consulta uma vez e preserva o texto oficial literal",async()=>{
+  let calls=0;
+  const original=["CARTA 15\n\nDescrição completa.","ÁREA SISTÊMICA 2\n\nTexto integral."];
+  const out=await executarRastreioDAM({cartas:[15],areasSistemicas:[2]},{
+    fetchImpl:async(url,opts)=>{
+      calls++;
+      assert.equal(opts.method,"POST");
+      assert.deepEqual(JSON.parse(opts.body),{curso:"dam",dados:{
+        cartas:[15],areasSistemicas:[2],areasDeAtuacao:[],desativacoes:[],ativacoes:[]
+      }});
+      return {ok:true,json:async()=>({success:true,curso:"dam",resultado:original})};
+    }
+  });
+  assert.equal(calls,1);assert.deepEqual(out.resultado,original);
+});
+test("retorno malformado não é apresentado como resultado oficial",async()=>{
+  await assert.rejects(executarRastreioDAM({cartas:[1]},{
+    fetchImpl:async()=>({ok:true,json:async()=>({success:true,curso:"dam",resultado:[{texto:"falso"}]})})
+  }),/Formato inesperado/);
+});
