@@ -30,31 +30,32 @@ async function fixture() {
   }
   return {assinar,criarJwks};
 }
+const sharedFixture=fixture();
 test("assinatura RS256 verdadeira, JWKS local e aud DAM são aceitos",async()=>{
-  const x=await fixture();
+  const x=await sharedFixture;
   const token=await x.assinar();
   const claims=await verificarTokenMcp(token,dam,{env,criarJwks:x.criarJwks});
   assert.equal(claims.sub,subject);
   assert.equal(claims.client_id,client);
 });
 test("JWT válido de DAM não autentica no Bio PET",async()=>{
-  const x=await fixture();
+  const x=await sharedFixture;
   await assert.rejects(verificarTokenMcp(await x.assinar(),pet,{env,criarJwks:x.criarJwks}));
 });
 test("JWT com aud genérica authenticated é recusado",async()=>{
-  const x=await fixture();
+  const x=await sharedFixture;
   await assert.rejects(verificarTokenMcp(await x.assinar({aud:"authenticated"}),dam,{env,criarJwks:x.criarJwks}));
 });
 test("JWT expirado é recusado mesmo com assinatura válida",async()=>{
-  const x=await fixture();
+  const x=await sharedFixture;
   await assert.rejects(verificarTokenMcp(await x.assinar({expires:"-1h"}),dam,{env,criarJwks:x.criarJwks}));
 });
 test("JWT com papel anon é recusado apesar de assinatura válida",async()=>{
-  const x=await fixture();
+  const x=await sharedFixture;
   await assert.rejects(verificarTokenMcp(await x.assinar({role:"anon"}),dam,{env,criarJwks:x.criarJwks}));
 });
 test("JWT assinado por outra chave é recusado",async()=>{
-  const verdadeiro=await fixture();
+  const verdadeiro=await sharedFixture;
   const atacante=await fixture();
   await assert.rejects(verificarTokenMcp(await atacante.assinar(),dam,{env,criarJwks:verdadeiro.criarJwks}));
 });
