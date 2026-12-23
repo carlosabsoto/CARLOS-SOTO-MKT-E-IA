@@ -9,6 +9,14 @@
     {
       "source": "/mcp-oauth",
       "destination": "/api/mcp-oauth"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/oauth-resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp-oauth",
+      "destination": "/api/oauth-resource"
     }
   ]
 }
