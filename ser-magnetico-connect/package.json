@@ -1,1 +1,11 @@
-{"name":"ser-magnetico-connect","private":true,"type":"module","scripts":{"test":"node --test"}}
+{
+  "name": "ser-magnetico-connect",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "jose": "6.1.0"
+  }
+}
