@@ -25,7 +25,8 @@ export function validarVinculoOAuth(claims, registro, recursoEsperado) {
   if (!Object.values(RECURSOS).includes(recursoEsperado)) throw new AcessoNegado("Recurso desconhecido.");
   if (!claims || typeof claims!=="object" || claims.role!=="authenticated" ||
       typeof claims.sub!=="string" || !ID.test(claims.sub) ||
-      typeof claims.client_id!=="string" || !ID.test(claims.client_id)) {
+      typeof claims.client_id!=="string" || !ID.test(claims.client_id) ||
+      claims.aud!==recursoEsperado) {
     throw new AcessoNegado();
   }
   if (!registro || registro.client_id!==claims.client_id ||
