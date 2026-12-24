@@ -1,0 +1,9 @@
+ID Aluno;Nome do aluno;E-mail do aluno;Curso;Status
+EDZ-1001;Ana Exemplo;ana.exemplo@example.invalid;DAM;Ativo
+EDZ-1001;Ana Exemplo;ana.exemplo@example.invalid;Bio Humano;Ativo
+EDZ-1002;Beatriz Demonstração;beatriz@example.invalid;DAM;Cancelado
+EDZ-1003;Carla Piloto;carla@example.invalid;Bio PET;Ativo
+EDZ-1004;Daniela Modelo;daniela@example.invalid;Espíritos e Miasmas;Pendente
+EDZ-1005;Eva Teste;eva@example.invalid;Curso Novo;Ativo
+EDZ-1006;Flávia Simulação;flavia@example.invalid;DAM;Status Indefinido
+EDZ-1001;Ana Exemplo;ana.exemplo@example.invalid;DAM;Ativo
