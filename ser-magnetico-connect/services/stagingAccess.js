@@ -1,4 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {consultarIdentidadeConfirmada} from "./verifiedIdentity.js";
 const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let jwks;
@@ -20,6 +21,13 @@ export async function autorizarDam({token,env=process.env,fetchImpl=fetch}){
    claims.role!=="authenticated"||claims.is_anonymous===true||
    !allowed.includes(claims.client_id))throw Error("Acesso inválido");
  }catch{return {status:403,error:"oauth_token_not_authorized"};}
+ try{
+  // A conta deve existir, ter e-mail confirmado e coincidir com o sub assinado.
+  // Não confiar em email enviado pelo ChatGPT ou em claims editáveis.
+  await consultarIdentidadeConfirmada({
+   token,sub:claims.sub,issuer,publishableKey:key,fetchImpl
+  });
+ }catch{return {status:403,error:"identity_not_verified"};}
  try{
   const response=await fetchImpl(issuer.replace(/\/auth\/v1$/,"")+"/rest/v1/rpc/sm_tenho_acesso_v2",{
    method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",apikey:key,Authorization:"Bearer "+token},
