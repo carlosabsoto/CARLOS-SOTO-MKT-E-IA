@@ -12,7 +12,7 @@ button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.
 .stat{background:#eff4f7;border-radius:8px;padding:10px 13px}.stat strong{display:block;font-size:1.3rem}
 .good{color:#167143}.bad{color:#b42318}.note{font-size:.82rem;color:#64748b}
 </style></head><body>
-<header><div><h1>Ser Magnético Connect</h1><p class="sub">Conferência de matrículas Eduzz</p></div><span class="chip">HOMOLOGAÇÃO · SOMENTE PRÉVIA</span></header>
+<header><div><h1>Ser Magnético Connect</h1><p class="sub">Conferência de matrículas Eduzz</p></div><span class="chip">HOMOLOGAÇÃO · DADOS FICTÍCIOS</span></header>
 <main>
 <section id="loginPanel"><h2>1. Identificação administrativa</h2>
 <p class="sub">A autenticação acontece diretamente no Supabase. A senha não é enviada ao Connect nem armazenada nesta página.</p>
@@ -21,7 +21,7 @@ button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.
 <button type="submit" id="loginButton">Entrar como administradora</button></form>
 <p id="loginMessage" role="status" class="note"></p></section>
 <section id="importPanel" hidden><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2>2. Importar matrículas Eduzz</h2><button id="logout" type="button">Sair</button></div>
-<p class="sub">Prévia local: o arquivo é lido apenas neste navegador. Nenhuma matrícula é gravada, nenhum token é criado e nenhuma licença é liberada.</p>
+<p class="sub">Prévia segura: o CSV é enviado ao backend de homologação para validação após o login. Somente a confirmação grava um lote fictício; nenhuma licença operacional é liberada.</p>
 <label for="csv">Arquivo CSV (máximo 2 MB)</label><input id="csv" type="file" accept=".csv,text/csv" />
 <button id="run" type="button">Conferir matrículas</button>
 <button id="confirm" type="button" disabled>Confirmar lote fictício</button>
@@ -29,7 +29,7 @@ button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.
 <p id="error" role="alert" class="bad"></p>
 <section id="result" aria-live="polite"><h2>3. Resultado da prévia</h2><div class="stats" id="stats"></div>
 <p class="note" id="remarks"></p><div class="table"><table><thead><tr><th>Aluno</th><th>Curso</th><th>Status</th><th>Liberação após revisão</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">A confirmação administrativa e a sincronização com o Supabase ainda não estão disponíveis nesta tela.</p></section></section></main>
+<p class="note">A confirmação administrativa grava apenas matrículas fictícias na base de homologação. Não concede acesso às IAs.</p></section></section></main>
 <script type="module">
 const $=id=>document.getElementById(id);
 let sessionToken=null,sourceCsv="",confirmedHash="",authConfig=null;
@@ -106,7 +106,7 @@ $("run").addEventListener("click",async()=>{
    tr.lastChild.className=record.acao==="habilitar_apos_confirmacao"?"good":"bad";
    tbody.appendChild(tr);
   }
-  $("remarks").textContent="Somente registros fictícios (@example.invalid). "+(
+  $("remarks").textContent="Prévia gerada pelo backend; o arquivo não é armazenado até a confirmação. Somente registros fictícios (@example.invalid). "+(
    preview.cursosSemMapa.length?"Cursos sem mapeamento: "+preview.cursosSemMapa.join(", ")+". ":""
   )+"Nenhuma licença real será criada.";
   $("result").style.display="block";$("confirm").disabled=false;
