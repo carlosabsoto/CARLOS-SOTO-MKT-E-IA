@@ -72,4 +72,34 @@ export async function confirmarCsvHml({
  throw new ImportError(503,"import_database_invalid_response");
  return Object.freeze({...data,preview_hash:hash});
 }
+/**
+ * Admin preview needs a verified Supabase identity plus an explicit DB admin grant.
+ * Do not accept a merely authenticated student as an administrator.
+ */
+export async function validarAdministradorHml({
+ token,env=process.env,fetchImpl=fetch,verify=jwtVerify,createJwks=createRemoteJWKSet
+}){
+ const {issuer,key}=config(env);
+ if(typeof token!=="string"||!JWT.test(token)||token.length>16000)
+ throw new ImportError(401,"admin_login_required");
+ let claims;
+ try{
+  cached??=createJwks(new URL(issuer+"/.well-known/jwks.json"));
+  ({payload:claims}=await verify(token,cached,{issuer,audience:"authenticated",
+   algorithms:["RS256","ES256"],requiredClaims:["exp","iat","iss","sub","aud"]}));
+  if(!claims||claims.role!=="authenticated"||claims.is_anonymous===true||
+  typeof claims.sub!=="string")throw Error("role");
+  await consultarIdentidadeConfirmada({token,sub:claims.sub,issuer,publishableKey:key,fetchImpl});
+ }catch{throw new ImportError(401,"admin_identity_invalid");}
+ let response;
+ try{response=await fetchImpl(issuer.replace(/\/auth\/v1$/,"")+
+ "/rest/v1/rpc/sm_connect_hml_sou_admin_v2",{
+ method:"POST",headers:{"Content-Type":"application/json",apikey:key,Authorization:"Bearer "+token},
+ body:"{}",signal:AbortSignal.timeout(6000)
+ });}catch{throw new ImportError(503,"admin_verification_unavailable");}
+ if(!response.ok)throw new ImportError(503,"admin_verification_unavailable");
+ let result;try{result=await response.json();}catch{throw new ImportError(503,"admin_verification_unavailable");}
+ if(result!==true)throw new ImportError(403,"admin_not_authorized");
+ return Object.freeze({userId:claims.sub});
+}
 export function previsualizarCsvHml(csv){return preview(csv);}
