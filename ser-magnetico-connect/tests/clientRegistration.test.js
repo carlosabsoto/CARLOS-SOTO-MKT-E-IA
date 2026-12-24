@@ -70,3 +70,12 @@ test("resposta DCR adulterada nunca recebe vínculo",async()=>{
  }));
  assert.equal(gravado,false);
 });
+
+test("aceita callback estável oficial ChatGPT sem ampliar os demais domínios",()=>{
+ const uri="https://chatgpt.com/connector_platform_oauth_redirect";
+ const result=validarSolicitacaoDcr({...solicitacao,redirect_uris:[uri]});
+ assert.deepEqual(result.redirect_uris,[uri]);
+ for(const bad of ["https://chatgpt.com/connector_platform_oauth_redirect?x=1","https://chatgpt.com.evil.com/connector_platform_oauth_redirect"]) {
+  assert.throws(()=>validarSolicitacaoDcr({...solicitacao,redirect_uris:[bad]}));
+ }
+});
