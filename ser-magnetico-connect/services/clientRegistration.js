@@ -16,11 +16,12 @@ function validarRedirectUri(value) {
   if (typeof value!=="string" || value.length>512) throw new RegistroNaoAutorizado();
   let u;
   try {u=new URL(value);}catch {throw new RegistroNaoAutorizado();}
-  // O piloto aceita só callbacks oficiais do ChatGPT; outros clientes exigem
+  // Apenas callbacks oficiais do ChatGPT (estável ou específico); outros clientes exigem
   // uma política de trust equivalente e testes próprios.
   if (u.protocol!=="https:" || u.hostname!=="chatgpt.com" ||
       u.port || u.username || u.password || u.search || u.hash ||
-      !/^\/connector\/oauth\/[A-Za-z0-9_-]{8,128}$/.test(u.pathname)) throw new RegistroNaoAutorizado();
+      !(u.pathname==="/connector_platform_oauth_redirect" ||
+        /^\/connector\/oauth\/[A-Za-z0-9_-]{8,128}$/.test(u.pathname))) throw new RegistroNaoAutorizado();
   return u.href;
 }
 
