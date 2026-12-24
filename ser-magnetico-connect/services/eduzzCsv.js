@@ -91,9 +91,10 @@ export function analisarCsvEduzz(csv, {mapaCursos={}}={}){
     if(entries.has(key)){
       duplicates++;
       const old=entries.get(key);
-      if(old.email!==email||old.nome!==name||old.statusNormalizado!==situacao){
-        errors.push({linha:line,motivo:"duplicidade_conflitante"});
-        entries.set(key,{...entry,acao:"nao_habilitar",conflito:true});
+      if(old.conflito||old.email!==email||old.nome!==name||old.statusNormalizado!==situacao){
+        if(!old.conflito)errors.push({linha:line,motivo:"duplicidade_conflitante"});
+        // Uma matrícula conflitante nunca pode ser reabilitada por linhas posteriores.
+        entries.set(key,{...old,acao:"nao_habilitar",conflito:true});
       }
     }else entries.set(key,entry);
   }
