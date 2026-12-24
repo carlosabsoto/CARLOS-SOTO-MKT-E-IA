@@ -1,5 +1,6 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {consultarIdentidadeConfirmada} from "./verifiedIdentity.js";
+import {validarClienteConnect,configurarClienteConnect} from "./connectClientPolicy.js";
 const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let jwks;
@@ -7,19 +8,18 @@ export async function autorizarDam({token,env=process.env,fetchImpl=fetch}){
  if(env.SER_MAGNETICO_HML_GATE_ENABLED!=="true")return {status:503,error:"gate_not_activated"};
  const issuer=(env.SER_MAGNETICO_OAUTH_ISSUER||"").replace(/\/$/,"");
  const key=env.SER_MAGNETICO_SUPABASE_PUBLISHABLE_KEY||"";
- const allowed=(env.SER_MAGNETICO_HML_ALLOWED_CLIENT_IDS||"").split(",").map(x=>x.trim()).filter(Boolean);
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\/v1$/.test(issuer)||
- !key.startsWith("sb_publishable_")||allowed.length===0||allowed.some(x=>!UUID.test(x)))
+ !key.startsWith("sb_publishable_"))
  return {status:503,error:"auth_configuration_incomplete"};
+ try{configurarClienteConnect(env);}
+ catch{return {status:503,error:"connect_static_client_not_configured"};}
  let claims;
  try{
   const uri=issuer+"/.well-known/jwks.json";
   jwks??=createRemoteJWKSet(new URL(uri),{timeoutDuration:5000,cooldownDuration:30000});
   ({payload:claims}=await jwtVerify(token,jwks,{issuer,audience:RESOURCE,
    algorithms:["RS256","ES256"],clockTolerance:5,requiredClaims:["sub","exp","iat","iss","aud"]}));
-  if(!UUID.test(claims.sub??"")||!UUID.test(claims.client_id??"")||
-   claims.role!=="authenticated"||claims.is_anonymous===true||
-   !allowed.includes(claims.client_id))throw Error("Acesso inválido");
+  validarClienteConnect(claims,env);
  }catch{return {status:403,error:"oauth_token_not_authorized"};}
  try{
   // A conta deve existir, ter e-mail confirmado e coincidir com o sub assinado.
