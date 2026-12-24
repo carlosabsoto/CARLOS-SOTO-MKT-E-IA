@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ser Magnético Connect — Importação Eduzz (HML)</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#243345;background:#f4f6fa}body{max-width:1100px;margin:32px auto;padding:0 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:1.7rem}h2{font-size:1.1rem}main{background:white;border:1px solid #dde2eb;border-radius:14px;padding:22px}
+.sub{color:#64748b}.chip{border:1px solid #64748b;border-radius:30px;padding:8px 12px;font-size:.8rem}
+label{font-weight:650}input{display:block;margin:12px 0 18px;max-width:100%}button{background:#0c5569;color:#fff;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}
+button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border-bottom:1px solid #e2e8f0;padding:10px;text-align:left}
+.table{overflow-x:auto}th{background:#f6f9fc}#result{display:none;margin-top:18px}.stats{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#eff4f7;border-radius:8px;padding:10px 13px}.stat strong{display:block;font-size:1.3rem}
+.good{color:#167143}.bad{color:#b42318}.note{font-size:.82rem;color:#64748b}
+</style></head><body>
+<header><div><h1>Ser Magnético Connect</h1><p class="sub">Conferência de matrículas Eduzz</p></div><span class="chip">HOMOLOGAÇÃO · SOMENTE PRÉVIA</span></header>
+<main><h2>1. Selecione um CSV exportado pela Eduzz</h2>
+<p class="sub">Prévia local: o arquivo é lido apenas neste navegador. Nenhuma matrícula é gravada, nenhum token é criado e nenhuma licença é liberada.</p>
+<label for="csv">Arquivo CSV (máximo 2 MB)</label><input id="csv" type="file" accept=".csv,text/csv" />
+<button id="run" type="button">Conferir matrículas</button>
+<p class="note">Colunas esperadas: ID Aluno, Nome do aluno, E-mail do aluno, Curso e Status. Se o arquivo real usar outros cabeçalhos, o mapeamento será ajustado.</p>
+<p id="error" role="alert" class="bad"></p>
+<section id="result" aria-live="polite"><h2>2. Resultado da prévia</h2><div class="stats" id="stats"></div>
+<p class="note" id="remarks"></p><div class="table"><table><thead><tr><th>Aluno</th><th>Curso</th><th>Status</th><th>Liberação após revisão</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">A confirmação administrativa e a sincronização com o Supabase ainda não estão disponíveis nesta tela.</p></section></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," ");
+const courses={"dam":"dam-rapido","bio humano":"bio-humano","bio pet":"bio-pet","espiritos e miasmas":"espiritos-miasmas"};
+const active=new Set(["ativo","ativa","active","liberado"]);
+const known=new Set(["inativo","inativa","cancelado","cancelada","bloqueado","bloqueada","suspenso","suspensa","pendente","expirado","expirada"]);
+const fields={
+ id:["id aluno","id do aluno","id_aluno","id"],
+ name:["nome do aluno","nome aluno","nome","aluno"],
+ email:["e-mail do aluno","email do aluno","e-mail","email"],
+ course:["curso","nome do curso","produto"],
+ status:["status","situacao","status da matricula"]
+};
+function parse(text,d){
+ const lines=[];let row=[],field="",q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')q=false;else field+=ch;}
+ else if(ch==='"'&&field==="")q=true;else if(ch===d){row.push(field);field="";}
+ else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(field);field="";if(row.some(v=>v.trim()))lines.push(row);row=[];}
+ else field+=ch;}
+ if(q)throw Error("CSV com aspas não fechadas");
+ row.push(field);if(row.some(v=>v.trim()))lines.push(row);return lines;
+}
+function put(parent,tag,value,cls){const x=document.createElement(tag);x.textContent=value;if(cls)x.className=cls;parent.appendChild(x);return x}
+$("run").addEventListener("click",async()=>{
+ $("error").textContent="";$("result").style.display="none";
+ try{
+ const file=$("csv").files[0];if(!file)throw Error("Selecione um arquivo CSV.");
+ if(file.size>2_000_000)throw Error("CSV maior que 2 MB.");
+ const text=(await file.text()).replace(/^\uFEFF/,"");
+ const header=text.split(/\r?\n/,1)[0]||"";
+ const delim=(header.match(/;/g)||[]).length>(header.match(/,/g)||[]).length?";":",";
+ const data=parse(text,delim);if(data.length<2||data.length>5001)throw Error("CSV deve conter entre 1 e 5000 registros.");
+ const h=data.shift().map(normalize);const idx={};
+ for(const [key,names] of Object.entries(fields)){idx[key]=h.findIndex(v=>names.includes(v));if(idx[key]===-1)throw Error("Coluna obrigatória ausente: "+key);}
+ const unique=new Map();let invalid=0,duplicates=0,conflicts=0;
+ for(const row of data){if(row.length!==h.length){invalid++;continue;}
+ const id=row[idx.id]?.trim(),name=row[idx.name]?.trim(),email=normalize(row[idx.email]),course=row[idx.course]?.trim(),status=normalize(row[idx.status]);
+ if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!name||!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)||!course||!status){invalid++;continue;}
+ const product=courses[normalize(course)]||null,flag=active.has(status)&&!!product;
+ const record={id,name,email,course,status,product,flag,conflict:false};
+ const key=id+"\u0000"+normalize(course);
+ if(unique.has(key)){duplicates++;const old=unique.get(key);if(old.email!==email||old.name!==name||old.status!==status){record.conflict=true;record.flag=false;conflicts++;unique.set(key,record);}}
+ else unique.set(key,record);
+ }
+ const entries=[...unique.values()],good=entries.filter(x=>x.flag).length;
+ const stats=$("stats");stats.replaceChildren();
+ for(const [label,value] of [["Linhas",data.length],["Matrículas únicas",entries.length],["Candidatas",good],["Não liberadas",entries.length-good],["Duplicadas",duplicates],["Inválidas",invalid]]){
+ const div=document.createElement("div");div.className="stat";put(div,"span",label);put(div,"strong",String(value));stats.appendChild(div);}
+ $("remarks").textContent=conflicts?conflicts+" duplicidades conflitantes (revisão obrigatória).":"Nenhum acesso foi concedido; status de candidata é apenas indicativo.";
+ const tbody=$("rows");tbody.replaceChildren();
+ for(const r of entries.slice(0,100)){
+ const tr=document.createElement("tr");for(const x of [r.name,r.course,r.status,r.flag?"Candidata":"Não liberar"])put(tr,"td",x);
+ tr.lastChild.className=r.flag?"good":"bad";tbody.appendChild(tr);}
+ $("result").style.display="block";
+ }catch(e){$("error").textContent=e.message||"Falha ao analisar CSV";}
+});
+</script></body></html>
