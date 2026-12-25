@@ -26,3 +26,11 @@ test("sem clientId fixo pré-registrado: bloqueia e não faz fallback para DCR",
  assert.throws(()=>validarClienteConnect(claims,{}));
  assert.throws(()=>configurarClienteConnect({SER_MAGNETICO_HML_STATIC_CLIENT_ID:"*"}));
 });
+
+test("cliente DCR de uma conexão é reutilizado por múltiplas alunas",()=>{
+ const dcr={SER_MAGNETICO_HML_CLIENT_ID:id};
+ assert.equal(configurarClienteConnect(dcr).clientId,id);
+ for(const user of [sub,"33333333-3333-4333-8333-333333333333"])
+  assert.equal(validarClienteConnect({...claims,sub:user},dcr).userId,user);
+ assert.throws(()=>validarClienteConnect({...claims,client_id:"33333333-3333-4333-8333-333333333333"},dcr));
+});
