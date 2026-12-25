@@ -6,8 +6,8 @@
 export const CONNECT_RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function configurarClienteConnect(env=process.env){
- const id=env.SER_MAGNETICO_HML_STATIC_CLIENT_ID;
- if(typeof id!=="string"||!UUID.test(id))throw new Error("connect_static_client_not_configured");
+ const id=env.SER_MAGNETICO_HML_CLIENT_ID || env.SER_MAGNETICO_HML_STATIC_CLIENT_ID;
+ if(typeof id!=="string"||!UUID.test(id))throw new Error("connect_client_not_configured");
  // Uma única credencial pública, reaproveitada entre alunas.
  return Object.freeze({clientId:id,resource:CONNECT_RESOURCE});
 }
