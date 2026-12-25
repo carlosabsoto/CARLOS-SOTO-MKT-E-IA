@@ -3,7 +3,7 @@
  * A matrícula é SEMPRE por sub do usuário, não por client_id.
  * Não alterar o hook dos quatro MCPs em operação.
  */
-export const CONNECT_RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
+export const CONNECT_RESOURCE="https://ser-magnetico-connect-teste.vercel.app/mcp-oauth";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function configurarClienteConnect(env=process.env){
  const id=env.SER_MAGNETICO_HML_CLIENT_ID || env.SER_MAGNETICO_HML_STATIC_CLIENT_ID;
