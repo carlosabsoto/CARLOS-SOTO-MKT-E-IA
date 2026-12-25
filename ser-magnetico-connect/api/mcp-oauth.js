@@ -3,7 +3,7 @@ import {StreamableHTTPServerTransport} from "@modelcontextprotocol/sdk/server/st
 import {z} from "zod";
 import {autorizarDam} from "../services/stagingAccess.js";
 import {consultarDAM} from "../services/damCatalog.js";
-const metadata="https://ser-magnetico-connect-hml.vercel.app/.well-known/oauth-protected-resource/mcp-oauth";
+const metadata="https://ser-magnetico-connect-teste.vercel.app/.well-known/oauth-protected-resource/mcp-oauth";
 function criarServidor(){
  const server=new McpServer({name:"ser-magnetico-connect-hml-dam",version:"0.2.0"});
  const codes=z.array(z.number().int().min(1).max(9999)).max(300).default([]);
