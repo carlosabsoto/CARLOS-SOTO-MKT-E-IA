@@ -1,0 +1,13 @@
+{
+  "name": "ser-magnetico-connect",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.6.7",
+    "jose": "6.1.0"
+  }
+}
