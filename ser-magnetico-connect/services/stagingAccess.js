@@ -2,7 +2,6 @@ import {createRemoteJWKSet,jwtVerify} from "jose";
 import {consultarIdentidadeConfirmada} from "./verifiedIdentity.js";
 import {validarClienteConnect,configurarClienteConnect} from "./connectClientPolicy.js";
 const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let jwks;
 const PRODUTOS=new Set(["bio-humano","dam-rapido","bio-pet","espiritos-miasmas"]);
 export async function autorizarProduto({token,produto,env=process.env,fetchImpl=fetch}){
@@ -26,12 +25,16 @@ export async function autorizarProduto({token,produto,env=process.env,fetchImpl=
  try{
   // A conta deve existir, ter e-mail confirmado e coincidir com o sub assinado.
   // Não confiar em email enviado pelo ChatGPT ou em claims editáveis.
-  await consultarIdentidadeConfirmada({
+  const identity=await consultarIdentidadeConfirmada({
    token,sub:claims.sub,issuer,publishableKey:key,fetchImpl
   });
+  // A rota HML não aceita emails reais nem libera licenças operacionais.
+  if(env.SER_MAGNETICO_HML_ENTITLEMENT_MODE!=="eduzz_fixture"||
+     !identity.verifiedEmail.endsWith("@example.invalid"))
+   return {status:503,error:"hml_fixture_only"};
  }catch{return {status:403,error:"identity_not_verified"};}
  try{
-  const response=await fetchImpl(issuer.replace(/\/auth\/v1$/,"")+"/rest/v1/rpc/sm_tenho_acesso_v2",{
+  const response=await fetchImpl(issuer.replace(/\/auth\/v1$/,"")+"/rest/v1/rpc/sm_connect_hml_minha_permissao_v2",{
    method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",apikey:key,Authorization:"Bearer "+token},
    body:JSON.stringify({p_produto:produto}),signal:AbortSignal.timeout(6000)
   });
