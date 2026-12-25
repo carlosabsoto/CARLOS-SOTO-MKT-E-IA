@@ -1,6 +1,7 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {consultarIdentidadeConfirmada} from "./verifiedIdentity.js";
 import {validarClienteConnect,configurarClienteConnect} from "./connectClientPolicy.js";
+import {validarModoLicencaHml} from "./fixtureEntitlement.js";
 const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
 let jwks;
 const PRODUTOS=new Set(["bio-humano","dam-rapido","bio-pet","espiritos-miasmas"]);
@@ -29,9 +30,8 @@ export async function autorizarProduto({token,produto,env=process.env,fetchImpl=
    token,sub:claims.sub,issuer,publishableKey:key,fetchImpl
   });
   // A rota HML não aceita emails reais nem libera licenças operacionais.
-  if(env.SER_MAGNETICO_HML_ENTITLEMENT_MODE!=="eduzz_fixture"||
-     !identity.verifiedEmail.endsWith("@example.invalid"))
-   return {status:503,error:"hml_fixture_only"};
+  const modo=validarModoLicencaHml({identity,env});
+  if(modo.status!==200)return modo;
  }catch{return {status:403,error:"identity_not_verified"};}
  try{
   const response=await fetchImpl(issuer.replace(/\/auth\/v1$/,"")+"/rest/v1/rpc/sm_connect_hml_minha_permissao_v2",{
