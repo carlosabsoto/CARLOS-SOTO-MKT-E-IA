@@ -23,6 +23,13 @@ export function checarPreparacaoHml(env={}){
   readyForChatGPT:false,
   liveOAuthVerified:false,
   liveLicenseVerified:false,
+  realEmailPilotSupported:false,
+  pilotBlockers:Object.freeze([
+   "oauth_client_not_yet_registered_or_verified",
+   "fixture_only_emails_cannot_receive_real_verification",
+   "live_license_model_not_activated",
+   "external_chatgpt_connection_not_validated"
+  ]),
   readiness:"pending_real_oauth_pilot",
   checks:Object.freeze(checks),
   pendingConfiguration:Object.freeze(missing),
