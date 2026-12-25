@@ -3,7 +3,7 @@
  * A identidade do recurso é fixa no servidor. Metadados sozinhos não
  * ativam autorização; não há rota DCR funcional neste checkpoint.
  */
-const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
+const RESOURCE="https://ser-magnetico-connect-teste.vercel.app/mcp-oauth";
 const ISSUER=/^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\/v1$/;
 export function metadadosOAuth(env=process.env) {
  const issuer=(env.SER_MAGNETICO_OAUTH_ISSUER||"").replace(/\/$/,"");
