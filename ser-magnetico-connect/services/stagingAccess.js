@@ -2,7 +2,7 @@ import {createRemoteJWKSet,jwtVerify} from "jose";
 import {consultarIdentidadeConfirmada} from "./verifiedIdentity.js";
 import {validarClienteConnect,configurarClienteConnect} from "./connectClientPolicy.js";
 import {validarModoLicencaHml} from "./fixtureEntitlement.js";
-const RESOURCE="https://ser-magnetico-connect-hml.vercel.app/mcp-oauth";
+const RESOURCE="https://ser-magnetico-connect-teste.vercel.app/mcp-oauth";
 let jwks;
 const PRODUTOS=new Set(["bio-humano","dam-rapido","bio-pet","espiritos-miasmas"]);
 export async function autorizarProduto({token,produto,env=process.env,fetchImpl=fetch}){
