@@ -538,6 +538,20 @@ export default async function handler(req, res) {
     ---------------------------------------------
     */
 
+    // Resposta estável apesar das consultas em paralelo: categorias e códigos.
+    const ordemCategorias=Object.values(mapaCategorias);
+    naoEncontrados.sort((a,b)=>{
+      const ordemA=ordemCategorias.indexOf(a.categoria);
+      const ordemB=ordemCategorias.indexOf(b.categoria);
+      const rankA=ordemA<0?ordemCategorias.length:ordemA;
+      const rankB=ordemB<0?ordemCategorias.length:ordemB;
+      if(rankA!==rankB)return rankA-rankB;
+      const numA=typeof a.codigo==="number"?a.codigo:a.codigo?.sistema??0;
+      const numB=typeof b.codigo==="number"?b.codigo:b.codigo?.sistema??0;
+      if(numA!==numB)return numA-numB;
+      return (a.codigo?.par??0)-(b.codigo?.par??0);
+    });
+
     if (indisponiveis.length) {
       return res.status(503).json({
         success:false,curso:cursoResposta(curso,cursoRaw),resultado:[],
