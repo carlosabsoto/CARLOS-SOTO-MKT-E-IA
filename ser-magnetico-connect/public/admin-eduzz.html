@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ser Magnético Connect — Importação Eduzz (HML)</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#243345;background:#f4f6fa}body{max-width:1100px;margin:32px auto;padding:0 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:1.7rem}h2{font-size:1.1rem}main{background:white;border:1px solid #dde2eb;border-radius:14px;padding:22px}
+.sub{color:#64748b}.chip{border:1px solid #64748b;border-radius:30px;padding:8px 12px;font-size:.8rem}
+label{font-weight:650}input{display:block;margin:12px 0 18px;max-width:100%}button{background:#0c5569;color:#fff;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}
+button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border-bottom:1px solid #e2e8f0;padding:10px;text-align:left}
+.table{overflow-x:auto}th{background:#f6f9fc}#result{display:none;margin-top:18px}.stats{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#eff4f7;border-radius:8px;padding:10px 13px}.stat strong{display:block;font-size:1.3rem}
+.good{color:#167143}.bad{color:#b42318}.note{font-size:.82rem;color:#64748b}
+</style></head><body>
+<header><div><h1>Ser Magnético Connect</h1><p class="sub">Conferência de matrículas Eduzz</p></div><span class="chip">HOMOLOGAÇÃO · DADOS FICTÍCIOS</span></header>
+<main>
+<section id="loginPanel"><h2>1. Identificação administrativa</h2>
+<p class="sub">A autenticação acontece diretamente no Supabase. A senha não é enviada ao Connect nem armazenada nesta página.</p>
+<form id="loginForm"><label for="loginEmail">E-mail</label><input id="loginEmail" autocomplete="username" type="email" required>
+<label for="loginPassword">Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+<button type="submit" id="loginButton">Entrar como administradora</button></form>
+<p id="loginMessage" role="status" class="note"></p></section>
+<section id="importPanel" hidden><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2>2. Importar matrículas Eduzz</h2><button id="logout" type="button">Sair</button></div>
+<p class="sub">Prévia segura: o CSV é enviado ao backend de homologação para validação após o login. Somente a confirmação grava um lote fictício; nenhuma licença operacional é liberada.</p>
+<label for="csv">Arquivo CSV (máximo 2 MB)</label><input id="csv" type="file" accept=".csv,text/csv" />
+<button id="run" type="button">Conferir matrículas</button>
+<button id="confirm" type="button" disabled>Confirmar lote fictício</button>
+<p class="note">Colunas esperadas: ID Aluno, Nome do aluno, E-mail do aluno, Curso e Status. Se o arquivo real usar outros cabeçalhos, o mapeamento será ajustado.</p>
+<p id="error" role="alert" class="bad"></p>
+<section id="result" aria-live="polite"><h2>3. Resultado da prévia</h2><div class="stats" id="stats"></div>
+<p class="note" id="remarks"></p><div class="table"><table><thead><tr><th>Aluno</th><th>Curso</th><th>Status</th><th>Liberação após revisão</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">A confirmação administrativa grava apenas matrículas fictícias na base de homologação. Não concede acesso às IAs.</p></section></section></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+let sessionToken=null,sourceCsv="",confirmedHash="",authConfig=null;
+const setError=(msg)=>{$("error").textContent=msg;};
+function make(parent,tag,text,cls){
+ const element=document.createElement(tag);element.textContent=text;
+ if(cls)element.className=cls;parent.appendChild(element);return element;
+}
+async function getConfig(){
+ const r=await fetch("/api/admin-eduzz",{cache:"no-store"});
+ if(!r.ok)throw Error("Acesso administrativo não configurado neste ambiente.");
+ const data=await r.json();
+ if(!data.supabaseUrl||!data.publishableKey)throw Error("Configuração incompleta.");
+ return data;
+}
+async function postJson(url,data,headers={}){
+ const r=await fetch(url,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(data)});
+ const result=await r.json().catch(()=>({error:"resposta_invalida"}));
+ if(!r.ok)throw Error(result.error||"Falha na operação");
+ return result;
+}
+async function adminRequest(data){
+ if(!sessionToken)throw Error("Faça login novamente.");
+ try{return await postJson("/api/admin-eduzz",data,{Authorization:"Bearer "+sessionToken});}
+ catch(err){if(["admin_identity_invalid","admin_login_required"].includes(err.message))logout();throw err;}
+}
+function logout(){
+ sessionToken=null;sourceCsv="";confirmedHash="";
+ $("loginPassword").value="";$("csv").value="";
+ $("confirm").disabled=true;$("result").style.display="none";
+ $("importPanel").hidden=true;$("loginPanel").hidden=false;
+}
+$("logout").addEventListener("click",logout);
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("loginMessage");msg.textContent="Verificando acesso...";
+ $("loginButton").disabled=true;
+ try{
+  authConfig??=await getConfig();
+  const tokenResult=await postJson(authConfig.supabaseUrl+"/auth/v1/token?grant_type=password",{
+   email:$("loginEmail").value.trim(),password:$("loginPassword").value
+  },{apikey:authConfig.publishableKey});
+  if(typeof tokenResult.access_token!=="string")throw Error("O Supabase não retornou uma sessão.");
+  sessionToken=tokenResult.access_token;
+  // Não aceite login válido sem autorização administrativa do banco.
+  await adminRequest({action:"preview",csv:"ID Aluno;Nome do aluno;E-mail do aluno;Curso;Status\nEDZ-9999;Checagem de acesso;checagem@example.invalid;DAM;Pendente"});
+  msg.textContent="Sessão administrativa verificada.";
+  $("loginPassword").value="";
+  $("loginPanel").hidden=true;$("importPanel").hidden=false;
+ }catch(err){sessionToken=null;msg.textContent="Não foi possível autorizar: "+err.message;}
+ finally{$("loginButton").disabled=false;}
+});
+$("run").addEventListener("click",async()=>{
+ setError("");$("confirm").disabled=true;$("result").style.display="none";
+ try{
+  const file=$("csv").files[0];
+  if(!file)throw Error("Selecione um CSV.");
+  if(file.size>2_000_000)throw Error("Arquivo acima de 2 MB.");
+  sourceCsv=await file.text();
+  const {hash,preview}=await adminRequest({action:"preview",csv:sourceCsv});
+  confirmedHash=hash;
+  const stats=$("stats");stats.replaceChildren();
+  for(const [name,value] of [["Linhas",preview.totalLinhas],["Matrículas únicas",preview.unicas],
+   ["Candidatas",preview.candidatas],["Não liberadas",preview.semLiberacao],
+   ["Duplicadas",preview.duplicadas],["Inválidas",preview.invalidas]]){
+   const box=document.createElement("div");box.className="stat";
+   make(box,"span",name);make(box,"strong",String(value));stats.appendChild(box);
+  }
+  const tbody=$("rows");tbody.replaceChildren();
+  for(const record of preview.registros.slice(0,100)){
+   const tr=document.createElement("tr");
+   for(const value of [record.nome,record.curso,record.statusNormalizado,
+      record.acao==="habilitar_apos_confirmacao"?"Candidata":"Não liberar"])
+    make(tr,"td",value);
+   tr.lastChild.className=record.acao==="habilitar_apos_confirmacao"?"good":"bad";
+   tbody.appendChild(tr);
+  }
+  $("remarks").textContent="Prévia gerada pelo backend; o arquivo não é armazenado até a confirmação. Somente registros fictícios (@example.invalid). "+(
+   preview.cursosSemMapa.length?"Cursos sem mapeamento: "+preview.cursosSemMapa.join(", ")+". ":""
+  )+"Nenhuma licença real será criada.";
+  $("result").style.display="block";$("confirm").disabled=false;
+ }catch(err){sourceCsv="";confirmedHash="";setError(err.message);}
+});
+$("csv").addEventListener("change",()=>{confirmedHash="";sourceCsv="";$("confirm").disabled=true;});
+$("confirm").addEventListener("click",async()=>{
+ if(!confirmedHash||!sourceCsv)return;
+ $("confirm").disabled=true;setError("");
+ try{
+  const d=await adminRequest({action:"confirm",csv:sourceCsv,hash:confirmedHash});
+  $("remarks").textContent=d.repetido?
+   "Este lote já havia sido confirmado. Nenhuma duplicação ocorreu.":
+   "Lote fictício confirmado na homologação. Identificador: "+d.lote_id;
+  sourceCsv="";confirmedHash="";
+ }catch(err){setError("Confirmação negada: "+err.message);$("confirm").disabled=false;}
+});
+try{authConfig=await getConfig();$("loginMessage").textContent="Ambiente de homologação configurado.";}
+catch(err){$("loginMessage").textContent=err.message;$("loginButton").disabled=true;}
+</script></body></html>

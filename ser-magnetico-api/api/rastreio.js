@@ -8,7 +8,7 @@ import { aggregateEspiritos } from "../services/aggregatorEspiritos.js";
 import { aggregateBioHumano } from "../services/aggregatorBioHumano.js";
 import { aggregateBioAnimal } from "../services/aggregatorBioAnimal.js";
 
-import { fetchFromGitHub } from "../services/githubService.js";
+import { consultarItemCatalogoGitHub } from "../services/githubService.js";
 
 /*
 ------------------------------------------------
@@ -301,6 +301,9 @@ export default async function handler(req, res) {
     let aggregator;
     let resultado = {};
     let mapaCategorias = {};
+    const naoEncontrados = [];
+    const indisponiveis = [];
+    const registrarAusencia=(categoria,codigo)=>naoEncontrados.push({categoria,codigo,motivo:"nao_existe_nos_materiais_do_curso"});
 
     /*
     ---------------------------------------------
@@ -419,25 +422,18 @@ export default async function handler(req, res) {
     */
 
     async function carregar(categoria, numeros, resolver) {
-      if (!numeros || !Array.isArray(numeros)) return;
-
-      const tarefas = [...new Set(numeros)].map(async n => {
-        const path = resolver(n);
-        if (!path) return;
-
-        console.log("🔎 BUSCANDO:", path);
-
+      if (!Array.isArray(numeros)) return;
+      const tarefas=[...new Set(numeros)].map(async n=>{
+        const path=resolver(n);
+        if (!path) { registrarAusencia(categoria,n); return; }
         try {
-          const conteudo = await fetchFromGitHub(path);
-
-          if (!resultado[categoria]) resultado[categoria] = {};
-
-          resultado[categoria][n] = conteudo;
-        } catch (erro) {
-          console.log("Erro ao buscar:", path, erro.message);
+          const arquivo=await consultarItemCatalogoGitHub(path);
+          if (!arquivo.encontrado) { registrarAusencia(categoria,n); return; }
+          resultado[categoria][n]=arquivo.conteudo;
+        } catch {
+          indisponiveis.push({categoria,codigo:n});
         }
       });
-
       await Promise.all(tarefas);
     }
 
@@ -520,18 +516,15 @@ export default async function handler(req, res) {
           console.log("🔎 BUSCANDO:", path);
 
           try {
-            const conteudo = await fetchFromGitHub(path);
-
-            if (!resultado.sistemas[sistema]) {
-              resultado.sistemas[sistema] = {
-                texto: "",
-                pares: {}
-              };
+            const arquivo=await consultarItemCatalogoGitHub(path);
+            if (!arquivo.encontrado) {
+              registrarAusencia("paresSistema", {sistema,par});
+              return;
             }
-
-            resultado.sistemas[sistema].pares[par] = conteudo;
-          } catch (erro) {
-            console.log("Erro ao buscar par sistema:", path, erro.message);
+            if (!resultado.sistemas[sistema]) resultado.sistemas[sistema]={texto:"",pares:{}};
+            resultado.sistemas[sistema].pares[par]=arquivo.conteudo;
+          } catch {
+            indisponiveis.push({categoria:"paresSistema",codigo:{sistema,par}});
           }
         });
 
@@ -545,11 +538,51 @@ export default async function handler(req, res) {
     ---------------------------------------------
     */
 
+    // Resposta estável apesar das consultas em paralelo: categorias e códigos.
+    const ordemCategorias=Object.values(mapaCategorias);
+    naoEncontrados.sort((a,b)=>{
+      const ordemA=ordemCategorias.indexOf(a.categoria);
+      const ordemB=ordemCategorias.indexOf(b.categoria);
+      const rankA=ordemA<0?ordemCategorias.length:ordemA;
+      const rankB=ordemB<0?ordemCategorias.length:ordemB;
+      if(rankA!==rankB)return rankA-rankB;
+      const numA=typeof a.codigo==="number"?a.codigo:a.codigo?.sistema??0;
+      const numB=typeof b.codigo==="number"?b.codigo:b.codigo?.sistema??0;
+      if(numA!==numB)return numA-numB;
+      return (a.codigo?.par??0)-(b.codigo?.par??0);
+    });
+
+    if (indisponiveis.length) {
+      return res.status(503).json({
+        success:false,curso:cursoResposta(curso,cursoRaw),resultado:[],
+        naoEncontrados,erro:"Consulta ao catálogo temporariamente indisponível.",
+        retry:true
+      });
+    }
+
     const blocos = aggregator(resultado);
 
     const resultadoFinal = Array.isArray(blocos)
       ? blocos.filter(b => typeof b === "string" && b.trim())
       : [];
+
+    // Avisos independentes: códigos inexistentes jamais viram descrições inventadas.
+    for (const item of naoEncontrados) {
+      const codigo=typeof item.codigo==="object"
+        ? `sistema ${item.codigo.sistema}, par ${item.codigo.par}`
+        : String(item.codigo);
+      const rotulos={
+        cartas:"Carta",areasSistemicas:"Área sistêmica",
+        areasDeAtuacao:"Área de atuação",desativacoes:"Desativação",
+        ativacoes:"Ativação",paresEmocionais:"Par emocional",
+        reservatorios:"Reservatório",rastreioGeral:"Rastreio geral",
+        protocolos:"Protocolo",sistemas:"Sistema",paresSistema:"Par do sistema",
+        fechamentoPortais:"Portal",cancelamentoPactos:"Pacto",
+        liberacaoEspiritos:"Espírito",energiasDensas:"Energia densa",
+        associacaoEmocional:"Associação emocional",miasmas:"Miasma",mantras:"Mantra"
+      };
+      resultadoFinal.push(`${rotulos[item.categoria]??item.categoria} ${codigo}: não existe nos materiais do curso ${cursoResposta(curso,cursoRaw)}.`);
+    }
 
     console.log("✅ RESPOSTA FINAL:", {
       success: resultadoFinal.length > 0,
@@ -566,6 +599,7 @@ export default async function handler(req, res) {
         curso: cursoResposta(curso, cursoRaw),
         resultado: [],
         erro: "Nenhum conteúdo foi montado pelo aggregator.",
+        naoEncontrados,
         retry: true
       });
     }
@@ -574,6 +608,7 @@ export default async function handler(req, res) {
       success: true,
       curso: cursoResposta(curso, cursoRaw),
       resultado: resultadoFinal,
+      naoEncontrados,
       erro: null,
       retry: false
     });

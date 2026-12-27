@@ -1,0 +1,19 @@
+-- ROTEIRO DE VALIDACAO (staging; NÃO executar com IDs reais sem autorização)
+-- 1. Criar alunas fictícias via fluxo de Auth e aprovar cadastro.
+-- 2. Aluna A: licenças dam-rapido e espiritos-miasmas, vigentes.
+-- 3. Aluna B: quatro licenças com mesmo combo_ref e datas próprias.
+-- 4. Uma licença com expira_em <= now() NÃO deve liberar.
+-- 5. Uma licença com inicio_em > now() NÃO deve liberar.
+-- 6. Uma licença status='suspensa' ou 'revogada' NÃO libera.
+-- 7. A mesma aluna em bio-pet sem licença NÃO libera.
+-- 8. Cadastro sm_recadastros pendente, suspenso, revogado NÃO libera.
+-- 9. Nova licença de renovação para mesmo produto deve liberar,
+--    desde que vigente, mesmo se uma licença anterior estiver expirada.
+-- 10. Usuario anon e usuario sem Auth nao podem ler tabela nem invocar RPC.
+-- 11. Aluna A não pode ler licenças da Aluna B (RLS).
+-- 12. Inserir o mesmo pedido_externo/produto duas vezes deve falhar.
+-- 13. Testar limite exato: inicio_em inclusivo, expira_em exclusivo.
+-- 14. Confirmar que public.sm_tenho_acesso original continua intacta.
+--
+-- A execução real requer projeto staging ou ambiente de teste isolado,
+-- fixture com contas fictícias e relatório SQL de resultados.

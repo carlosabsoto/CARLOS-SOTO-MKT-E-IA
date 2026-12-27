@@ -10,7 +10,7 @@ export function criarServidorDam() {
   const codes = z.array(z.number().int().min(1).max(9999)).max(300).default([]);
   server.registerTool("executarRastreioDAM", {
     title: "Rastreio DAM — material do curso Ser Magnético",
-    description: "Consulte os códigos do curso DAM e devolva integralmente os textos originais de cada carta, área sistêmica, área de atuação, desativação e ativação, incluindo todas as perguntas. Não omita trechos nem invente significados. O material é reflexivo e educacional, não representa diagnóstico, tratamento nem promessa terapêutica.",
+    description: "Consulte os códigos do curso DAM e devolva integralmente os textos originais de cada carta, área sistêmica, área de atuação, desativação e ativação, incluindo todas as perguntas. Para códigos que não existam no catálogo, informe explicitamente que não existem nos materiais do curso, sem inventar conteúdo. Não omita trechos nem invente significados. O material é reflexivo e educacional, não representa diagnóstico, tratamento nem promessa terapêutica.",
     annotations: { readOnlyHint:true, destructiveHint:false, openWorldHint:false },
     inputSchema: {
       cartas: codes, areasSistemicas: codes, areasDeAtuacao: codes,
@@ -20,7 +20,7 @@ export function criarServidorDam() {
     try {
       const data = await consultarRastreioDam(args);
       return {
-        content: [{ type:"text", text:"DAM — CONTEÚDO ORIGINAL DO CURSO. Apresente todos os blocos e perguntas, sem resumir. Material educacional, não diagnóstico médico.\n\n"+formatarBlocosDam(data.resultado) }],
+        content: [{ type:"text", text:"DAM — CONSULTA AO MATERIAL DO CURSO. Apresente integralmente os conteúdos encontrados e indique códigos inexistentes como ausentes do catálogo. Material educacional, não diagnóstico médico.\n\n"+formatarBlocosDam(data.resultado) }],
         structuredContent: data
       };
     } catch {
