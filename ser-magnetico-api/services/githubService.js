@@ -23,3 +23,17 @@ export async function fetchFromGitHub(path) {
 
   return texto;
 }
+
+/**
+ * Consulta estrita ao catálogo: apenas HTTP 404 significa item inexistente.
+ * 5xx/429/403/erros de rede NÃO significam ausência de material.
+ * Mantém fetchFromGitHub por compatibilidade com outros endpoints.
+ */
+export async function consultarItemCatalogoGitHub(path, { fetchImpl = fetch } = {}) {
+  const response = await fetchImpl(BASE_URL + path);
+  if (response.status === 404) return { encontrado: false, conteudo: "" };
+  if (!response.ok) throw new Error("catalogo_indisponivel");
+  const texto = new TextDecoder("utf-8").decode(await response.arrayBuffer());
+  if (!texto.trim()) return { encontrado: false, conteudo: "" };
+  return { encontrado: true, conteudo: texto };
+}
