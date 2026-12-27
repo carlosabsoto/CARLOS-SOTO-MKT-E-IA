@@ -557,7 +557,17 @@ export default async function handler(req, res) {
       const codigo=typeof item.codigo==="object"
         ? `sistema ${item.codigo.sistema}, par ${item.codigo.par}`
         : String(item.codigo);
-      resultadoFinal.push(`Consulta ao material do curso — ${item.categoria} ${codigo}: não existe nos materiais do curso.`);
+      const rotulos={
+        cartas:"Carta",areasSistemicas:"Área sistêmica",
+        areasDeAtuacao:"Área de atuação",desativacoes:"Desativação",
+        ativacoes:"Ativação",paresEmocionais:"Par emocional",
+        reservatorios:"Reservatório",rastreioGeral:"Rastreio geral",
+        protocolos:"Protocolo",sistemas:"Sistema",paresSistema:"Par do sistema",
+        fechamentoPortais:"Portal",cancelamentoPactos:"Pacto",
+        liberacaoEspiritos:"Espírito",energiasDensas:"Energia densa",
+        associacaoEmocional:"Associação emocional",miasmas:"Miasma",mantras:"Mantra"
+      };
+      resultadoFinal.push(`${rotulos[item.categoria]??item.categoria} ${codigo}: não existe nos materiais do curso ${cursoResposta(curso,cursoRaw)}.`);
     }
 
     console.log("✅ RESPOSTA FINAL:", {
