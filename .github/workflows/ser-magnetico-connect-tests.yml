@@ -5,10 +5,12 @@ on:
       - feat/ser-magnetico-connect-multiusuario
     paths:
       - 'ser-magnetico-connect/**'
+      - 'ser-magnetico-api/**'
       - '.github/workflows/ser-magnetico-connect-tests.yml'
   pull_request:
     paths:
       - 'ser-magnetico-connect/**'
+      - 'ser-magnetico-api/**'
 permissions:
   contents: read
 jobs:
@@ -26,3 +28,5 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - name: Validate absent catalog items and DAM error semantics
+        run: node --test ../ser-magnetico-api/tests/itensInexistentes.test.js
