@@ -10,7 +10,7 @@ const response=(status,body)=>({
     Uint8Array.from(Buffer.from(body)).byteOffset+Buffer.byteLength(body)
   )
 });
-async function executar(dados,remote){
+async function executar(dados,remote,curso="dam"){
   const original=globalThis.fetch;
   globalThis.fetch=remote;
   const res={
@@ -18,7 +18,7 @@ async function executar(dados,remote){
     status(n){this.statusCode=n;return this;},
     json(payload){this.body=payload;return this;}
   };
-  try {await handler({method:"POST",body:{curso:"dam",dados}},res);return res;}
+  try {await handler({method:"POST",body:{curso,dados}},res);return res;}
   finally{globalThis.fetch=original;}
 }
 test("404 no catálogo é inexistente, indisponibilidade 503 jamais é inexistente",async()=>{
@@ -42,8 +42,8 @@ test("DAM área sistêmica 5 inexistente é identificada, outros conteúdos são
   {categoria:"areasSistemicas",codigo:5,motivo:"nao_existe_nos_materiais_do_curso"}
  ]);
  assert.ok(r.body.resultado.some(x=>x.includes("ÁREA SISTÊMICA 1 — CONTEÚDO ORIGINAL.")));
- assert.ok(r.body.resultado.some(x=>x.includes("areasSistemicas 5: não existe nos materiais do curso")));
- assert.ok(r.body.resultado.some(x=>x.includes("cartas 999: não existe nos materiais do curso")));
+ assert.ok(r.body.resultado.some(x=>x.includes("Área sistêmica 5: não existe nos materiais do curso")));
+ assert.ok(r.body.resultado.some(x=>x.includes("Carta 999: não existe nos materiais do curso")));
 });
 test("todos os códigos inexistentes retornam identificação explícita sem inventar conteúdo",async()=>{
  const r=await executar({cartas:[999],ativacoes:[999]},async()=>({status:404,ok:false}));
@@ -60,4 +60,27 @@ test("falha de rede não é confundida com código inexistente",async()=>{
  assert.equal(r.body.retry,true);
  assert.deepEqual(r.body.naoEncontrados,[]);
  assert.match(r.body.erro,/temporariamente indisponível/);
+});
+
+test("par emocional 999 de Bio Humano é explicitamente inexistente",async()=>{
+ const r=await executar({paresEmocionais:[999]},async()=>({status:404,ok:false}),"bio-humano");
+ assert.equal(r.statusCode,200);
+ assert.equal(r.body.success,true);
+ assert.equal(r.body.naoEncontrados[0].categoria,"paresEmocionais");
+ assert.match(r.body.resultado.join(""),/Par emocional 999: não existe nos materiais do curso bio-humano/);
+});
+test("outro curso: portal inexistente também é indicado sem interpretação",async()=>{
+ const r=await executar({portais:[999]},async()=>({status:404,ok:false}),"espiritos-miasmas");
+ assert.equal(r.statusCode,200);
+ assert.equal(r.body.naoEncontrados[0].categoria,"fechamentoPortais");
+ assert.match(r.body.resultado.join(""),/Portal 999: não existe nos materiais do curso espiritos-miasmas/);
+});
+test("arquivo vazio é ausência, HTTP 403 é indisponibilidade (não ausência)",async()=>{
+ const blank=await consultarItemCatalogoGitHub("DAM/AREAS-SISTEMICAS/AREA-SISTEMICA-5.txt",{
+  fetchImpl:async()=>response(200,"  \n")
+ });
+ assert.equal(blank.encontrado,false);
+ await assert.rejects(consultarItemCatalogoGitHub("DAM/CARTAS/CARTA-15.txt",{
+  fetchImpl:async()=>({status:403,ok:false})
+ }),/catalogo_indisponivel/);
 });
